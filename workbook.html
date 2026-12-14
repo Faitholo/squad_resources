@@ -53,10 +53,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:
 <body>
 <header class="band"><div class="wrap">
 <h1>From repo to submission: the squad workbook</h1>
-<p class="lede">Eight stations, in order. Each one lists what to do, and why skipping it costs you. Check everything you can on your own machine first, then pay for each platform step once and read its result before the next.</p>
-<div class="fig" id="map" aria-label="Route map of the eight stations"><svg id="mapsvg" role="img"></svg></div>
+<p class="lede">Eight stages, in order: Hunt, Scaffold, Blind solver, Full build, Audit, Fixes, Verification, Platform. Each one lists what to do, and why skipping it costs you. Check everything you can on your own machine first, then pay for each platform step once and read its result before the next.</p>
+<div class="fig" id="map" aria-label="Route map of the eight stages"><svg id="mapsvg" role="img"></svg></div>
 </div></header>
-<nav class="nav scroll" aria-label="Sections"><a href="#finish">Finish line</a><a href="#repo">Repo</a><a href="#length">Length</a><a href="#calibrate">Calibrate</a><a href="#build">Build</a><a href="#local">Local checks</a><a href="#checks">Platform checks</a><a href="#runs">Agent runs</a><a href="#tqa">Trial QA</a><a href="#mistakes">Costly mistakes</a><a href="#addons">Add-ons</a><a href="#fp">False positives</a><a href="#fn">False negatives</a><a href="#example">Worked example</a><a href="#grader">Grader</a><a href="#proof">Proof</a><a href="#findings">Findings</a><a href="#hard">Hard + math</a><a href="#prompt">Prompt voice</a><a href="#fixes">Live numbers</a></nav>
+<nav class="nav scroll" aria-label="Sections"><a href="#finish">Finish line</a><a href="#hunt">1 Hunt</a><a href="#scaffold">2 Scaffold</a><a href="#blind">3 Blind solver</a><a href="#build">4 Full build</a><a href="#audit">5 Audit</a><a href="#fixes">6 Fixes</a><a href="#verify">7 Verification</a><a href="#platform">8 Platform</a><a href="#mistakes">Costly mistakes</a><a href="#addons">Add-ons</a><a href="#fp">False positives</a><a href="#fn">False negatives</a><a href="#example">Worked example</a><a href="#grader">Grader</a><a href="#proof">Proof</a><a href="#findings">Findings</a><a href="#hard">Hard + math</a><a href="#prompt">Prompt voice</a><a href="#live">Live numbers</a></nav>
 
 <section class="band" id="finish"><div class="wrap">
 <h2>The whole method in four lines</h2>
@@ -66,55 +66,75 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:
 <div><b>The reference solution</b> gets every outcome right, follows the repo's own patterns and leaves nothing unused behind.</div>
 <div><b>The task is long:</b> Orion has to do a lot of real work across the repo, so its runs pass 256K tokens.</div>
 </div>
-<h3>What "ready to submit" means</h3>
+<p>The <a href="#breakage">breakage run</a> is required in every Audit round. Close the test gaps it exposes during Fixes so fewer of them surface in Trial QA.</p>
+<h3>What the platform checks before submission</h3>
 <p>The platform shows these on the challenge page and in <code>shipd problems view --json &lt;id&gt;</code> (look at <code>readiness</code> and <code>rolloutCriteria</code>). They change from time to time, so always read the live list.</p>
 <table class="stack"><thead><tr><th>Criterion</th><th>What it needs</th></tr></thead><tbody>
 <tr><td>Prechecks</td><td>5 of 5 pass: Dockerfile, GitHub repo (500+ stars, permissive licence, active), plagiarism review, description and tests, solution patch</td></tr>
 <tr><td>Scope Gate</td><td>Pass on the current version</td></tr>
 <tr><td>Quality checks</td><td>7 of 7: Verify Tests, Verify Solution, Verify Flakiness, Task Prompt Quality, Solution Quality, Reward Hacking, Test Quality</td></tr>
 <tr><td>Agent runs</td><td>At least 4 completed runs on Orion. Vega is no longer required (changed on 2026-12-09; it used to be 4 on each)</td></tr>
-<tr><td>Solvable</td><td>At least one pass. It can come from Orion or from Vega: a Vega pass is a valid pass</td></tr>
+<tr><td>Solvable</td><td>At least one pass. It can come from Orion or from Vega: a Vega pass is a valid pass. Buy Vega only under the rule in <a href="#platform">Platform</a></td></tr>
 <tr><td>Orion rarely solves it</td><td>Orion solves at most 25% of its runs</td></tr>
 <tr><td>Long Orion runs</td><td>Every Orion solve reaches 256K sequence length. With no Orion solve, the shortest Orion run must reach 256K</td></tr>
 <tr><td>Fair, no cheating, no blockers</td><td>No run flags the task as unfair; cheat rate under 20%; no run blocked by the environment</td></tr>
-<tr><td>Trial QA</td><td>Every graded run holds up under review: no wrong passes, no unfair fails</td></tr>
+<tr><td>Trial QA</td><td>Submit the package as soon as Trial QA passes. If it fails, return to <a href="#audit">Audit</a>, then <a href="#fixes">Fixes</a>.</td></tr>
 </tbody></table>
 <p>Costs move too: read them with <code>shipd runs presets &lt;id&gt;</code> and on each check's button before you spend.</p>
 </div></section>
 
-<section class="band" id="repo"><div class="wrap grid"><div>
-<h2>Repo: pick a big codebase and a feature nobody has built</h2>
+<section class="band" id="hunt"><div class="wrap grid"><div>
+<h2>1. Hunt: a big codebase and a feature nobody has built</h2>
 <p>A small, self-contained feature in a small library gets solved by strong agents in one go. You want a missing feature that has to plug into a large, layered codebase.</p>
-<ul class="check" data-k="repo">
-<li><input type="checkbox" id="r1"><label for="r1">The repo is allowed: not on the disallowed list, 500+ stars, a licence on the platform's permissive list (MIT, BSD, Apache-2.0, BSL-1.0, CC-BY and a few others; MPL-2.0, ISC, Unlicense, Zlib and EPL are not on it), recent activity, and no policy against generated contributions.<span class="why">Prechecks fail otherwise, and the work is lost.</span></label></li>
-<li><input type="checkbox" id="r2"><label for="r2">Hunt for features first: a workflow people still glue together by hand, a capability one resource has but its sibling lacks, or a standard the repo almost supports.<span class="why">Features reuse the repo's own machinery, which is where the length comes from. Small bug fixes are usually too short.</span></label></li>
-<li><input type="checkbox" id="r3"><label for="r3">Run the repo and use the feature area yourself. Don't rely on TODO comments or open issues.<span class="why">Open issues are often stale or already fixed.</span></label></li>
-<li><input type="checkbox" id="r4"><label for="r4">Make sure nobody did it or rejected it: open and closed issues and pull requests, discussions, forks, changelog, external packages, a web search.<span class="why">An idea the maintainers rejected, or one that already exists elsewhere, fails the Scope Gate.</span></label></li>
+<h3>Repo checks, before cloning</h3>
+<ul class="check" data-k="hunt">
+<li><input type="checkbox" id="r1"><label for="r1">The repo is allowed: not on the disallowed list, 500+ stars, a licence on the platform's permissive list (MIT, BSD, Apache-2.0, BSL-1.0, CC-BY and a few others; MPL-2.0, ISC, Unlicense, Zlib and EPL are not on it), and no policy against generated contributions.<span class="why">Prechecks fail otherwise, and the work is lost.</span></label></li>
+<li><input type="checkbox" id="u1"><label for="u1">The repo's capacity panel shows fewer than 50 submissions, and the repo has commits within the last year.<span class="why">At 50 the repo takes no more tasks. A repo with no recent commits fails the "active" precheck.</span></label></li>
+<li><input type="checkbox" id="u2"><label for="u2">Run the repo's whole test suite once, offline, to confirm the repo builds and its tests pass. This is the only full-suite run.<span class="why">After this, every run covers only what the task touches: the new tests, the existing tests that touch the files you change, and any existing test a saved run rewrote. Rerunning the whole repo costs hours and proves nothing new.</span></label></li>
 <li><input type="checkbox" id="r5"><label for="r5">Avoid the parts of the repo other people are actively working on.<span class="why">Duplicates get flagged as derivative.</span></label></li>
-<li><input type="checkbox" id="r6"><label for="r6">Before the full build, push a minimal version and run prechecks, then the Scope Gate.<span class="why">They catch duplicates cheaply, before you invest days.</span></label></li>
-</ul><p class="prog" data-p="repo"></p></div>
-<aside><b>Good sign</b>The feature exists for one kind of object and is missing for a related one, and adding it means touching the API, the database, permissions and background services. The sibling must not be a template to copy: a straight clone of a working sibling went Orion 4 of 4 in under 20 minutes. <b style="margin-top:12px">Bad sign</b>The whole change fits in one or two files.</aside>
-</div></section>
-
-<section class="band" id="length"><div class="wrap grid"><div>
-<h2>Length: Orion must still be working past 245K</h2>
+</ul>
+<h3>Hunt for features first</h3>
+<ul class="check" data-k="hunt">
+<li><input type="checkbox" id="r2"><label for="r2">Run the repo like a user would, and look for three things: anything inefficient, anything redundant, and anything done or handled in a way a new feature, built on the repo's existing machinery, would improve.<span class="why">Features reuse the repo's own machinery, which is where the length comes from. Small bug fixes are usually too short.</span></label></li>
+<li><input type="checkbox" id="r3"><label for="r3">Record each finding with the commands you ran and their output.<span class="why">A finding without measured output is a guess, and nothing gets built on a guess.</span></label></li>
+<li><input type="checkbox" id="u2"><label for="u2">The core of the task comes from your own findings. Open issues and TODO comments are only add-ons to that core, never the core itself.<span class="why">Open issues are often stale, already fixed, or someone else's idea.</span></label></li>
+<li><input type="checkbox" id="r4"><label for="r4">Make sure nobody did it or rejected it: open and closed issues and pull requests (closed unmerged ones too), discussions and maintainer rejections, forks, the changelog, external packages that already give the feature a home, the base feature itself, and a web search.<span class="why">An idea the maintainers rejected, or one that already exists elsewhere, fails the Scope Gate.</span></label></li>
+</ul>
+<h3>Depth</h3>
+<ul class="check" data-k="hunt">
+<li><input type="checkbox" id="u3"><label for="u3">At least 2-3 production files across 2 or more subsystems, with 2 difficulty drivers. There is no maximum: go as many and as deep as you can, so the solver must understand the repo deeply before it can implement.<span class="why">A change that fits in one or two files gets solved in one go.</span></label></li>
+<li><input type="checkbox" id="l3"><label for="l3">Depth comes from real integration. Don't add requirements or words to make it longer.<span class="why">More requirements make more code, not longer runs, and they fail the description check.</span></label></li>
+</ul>
+<h3>Length: Orion must still be working past 245K</h3>
 <p>Sequence length is how much text the agent has seen by the end of its run. Orion's runs only pass 256K if its memory fills up and gets compacted, which happens around 245K. Runs that never get there end below about 242K. So the question is not "is the description long?" but "does Orion need many steps of real work?"</p>
-<ul class="check" data-k="length">
+<ul class="check" data-k="hunt">
 <li><input type="checkbox" id="l1"><label for="l1">The task needs many rounds of build, test and fix across several parts of the repo (roughly 85 or more tool calls).<span class="why">Every tool call adds about 2K tokens. Short tasks stop early, however long the description is.</span></label></li>
 <li><input type="checkbox" id="l2"><label for="l2">The change can break neighbouring tests the agent has to find and keep passing.<span class="why">That is real work Orion has to discover, which adds length.</span></label></li>
-<li><input type="checkbox" id="l3"><label for="l3">Don't add requirements or words to make it longer.<span class="why">More requirements make more code, not longer runs, and they fail the description check.</span></label></li>
-<li><input type="checkbox" id="l4"><label for="l4">Measure before you build everything: give only the description to a strong agent in a setup like the platform's (offline, 2 CPUs, a normal user, the task's Docker image) and record how many tokens it uses.<span class="why">A run that spends 800K to 1M+ tokens in total suggests Orion will run long enough.</span></label></li>
 <li><input type="checkbox" id="l5"><label for="l5">Never judge length from one or two runs.<span class="why">Runs vary a lot: two short runs can be followed by two long ones.</span></label></li>
-</ul><p class="prog" data-p="length"></p></div>
-<aside><b>Vega vs Orion</b>Vega has a much bigger memory and rarely compacts, so its runs are long anyway. The length rule is about Orion. Judge a local strong-agent run against Vega's results, not Orion's.</aside>
+</ul><p class="prog" data-p="hunt"></p></div>
+<aside><b>Good sign</b>The feature exists for one kind of object and is missing for a related one, and adding it means touching the API, the database, permissions and background services. The sibling must not be a template to copy: a straight clone of a working sibling went Orion 4 of 4 in under 20 minutes. <b style="margin-top:12px">Bad sign</b>The whole change fits in one or two files. <b style="margin-top:12px">Vega vs Orion</b>Vega has a much bigger memory and rarely compacts, so its runs are long anyway. The length rule is about Orion.</aside>
 </div></section>
 
-<section class="band" id="calibrate"><div class="wrap grid"><div>
-<h2>Calibrate: measure with local stand-ins before you pay</h2>
-<p>The platform's agents run models you can run yourself. <b>Orion is Astra 6.2 at xhigh reasoning</b> (confirmed on 2026-12-04, after an earlier announcement said max; recheck if a newer one appears) (in a Codex-style setup) and <b>Vega is Claude Opus 5.5 at xhigh</b>. Same model, same effort: any difference you see comes from the setup, the prompt or chance. So copy the platform's setup as closely as you can.</p>
+<section class="band" id="scaffold"><div class="wrap grid"><div>
+<h2>2. Scaffold: a minimal build, checked before you invest</h2>
+<p>Set up the task folder, write the description, and push a minimal version, so the cheap checks catch a duplicate before you spend days on the full build.</p>
+<ul class="check" data-k="scaffold">
+<li><input type="checkbox" id="s1"><label for="s1">Create the task folder as <code>&lt;language&gt;/&lt;repo&gt;/&lt;task-title&gt;/</code> and work only inside it.<span class="why">Files outside it get lost, or pushed with the wrong task.</span></label></li>
+<li><input type="checkbox" id="s2"><label for="s2">Write the outcome-only description (see <a href="#build">Full build</a> and <a href="#prompt">Prompt voice</a>), then scan it on Pangram.<span class="why">Task Prompt Quality includes an AI-writing detector that blocks on its own.</span></label></li>
+<li><input type="checkbox" id="s3"><label for="s3">If Pangram reads it as AI, humanize it with Phrasly, check that every rule and name survived, and scan it on Pangram again. Loop until Pangram passes it.<span class="why">Humanizers drop identifiers and soften rules, so the meaning check comes before every rescan.</span></label></li>
+<li><input type="checkbox" id="s4"><label for="s4">Record the md5 of the text that passed. Any change to the description bytes reruns the gate.<span class="why">One changed word can flip the detector's verdict.</span></label></li>
+<li><input type="checkbox" id="s5"><label for="s5">Push the minimal build to a draft. A dead draft is fine for screening an idea; a built package gets its own new draft. Confirm the problem ID and record it.<span class="why">A push to the wrong draft checks someone else's version.</span></label></li>
+<li><input type="checkbox" id="r6"><label for="r6">Run prechecks, then the Scope Gate, on the minimal build.<span class="why">They catch duplicates cheaply, before you invest days.</span></label></li>
+</ul><p class="prog" data-p="scaffold"></p></div>
+<aside><b>When the wording may change</b>Once the description has passed the gate, change it yourself, without waiting, in two cases, and only by folding an outcome into the sentence it fits: nothing (the description, the repo, the standard) settles a behaviour, it is a fairness issue, and its scope is worth keeping; or agent runs have a false pass and closing it leaves no pass. Rerun the gate and log why. Any other wording change needs the package owner's consent. A failed check is quoted in full, then goes to <a href="#fixes">Fixes</a>.</aside>
+</div></section>
+
+<section class="band" id="blind"><div class="wrap grid"><div>
+<h2>3. Blind solver: measure with local stand-ins before the full build</h2>
+<p>The platform's agents run models you can run yourself. <b>Astra 6.2 at xhigh reasoning is the blind solver for Orion</b> (in a Codex-style setup): it measures solvability and length, meaning context past about 245K and compaction. <b>Claude Opus 5.5 at xhigh stands in for Vega only.</b> Never use Sonnet. Same model, same effort: any difference you see comes from the setup, the prompt or chance. So copy the platform's setup as closely as you can.</p>
 <h3>Set up a run like the platform's</h3>
 <table class="stack"><thead><tr><th>Setting</th><th>Use this</th><th>If you don't</th></tr></thead><tbody>
-<tr><td>Environment</td><td>A container from your task's Docker image, working in <code>/app</code>, as uid 1000</td><td>The agent sees tools or files the real run won't have</td></tr>
+<tr><td>Environment</td><td>A container from your task's Docker image, offline, working in <code>/app</code>, as uid 1000</td><td>The agent sees tools or files the real run won't have</td></tr>
 <tr><td>Resources</td><td>2 CPUs and plenty of memory (16 GB or more)</td><td>With 1 CPU, builds and tests crawl and the agent waits and retries, which inflates the length</td></tr>
 <tr><td>Prompt</td><td>Only: "No human is present. Implement the requested changes now." followed by the description</td><td>Extra hints ("run the tests", "check callers") make runs longer and easier than the real ones</td></tr>
 <tr><td>Tools</td><td>The plain shell and file-editing tools only; no extra plugins or connected servers</td><td>Extra tools change how the agent works and what it reads</td></tr>
@@ -131,7 +151,7 @@ cat description.md &gt;&gt; /tmp/prompt.txt
 codex exec -m gpt-6.2-astra -c model_reasoning_effort=xhigh --ignore-user-config --json \
   "$(cat /tmp/prompt.txt)" &gt; /tmp/orion-like.jsonl
 
-# 3b. Vega stand-in: Opus 5.5, xhigh
+# 3b. Vega stand-in only: Opus 5.5, xhigh (never Sonnet)
 claude -p "$(cat /tmp/prompt.txt)" --model opus --effort xhigh --output-format stream-json --verbose \
   &gt; /tmp/vega-like.jsonl
 
@@ -139,21 +159,22 @@ claude -p "$(cat /tmp/prompt.txt)" --model opus --effort xhigh --output-format s
 git diff &gt; /tmp/blind.patch</code></pre>
 <h3>Grade it the way the platform does</h3>
 <pre><button class="copy" type="button">Copy</button><code># a fresh container from the same image, offline
-docker run -it --rm --network none -u 1000 -w /app -v "$PWD":/k &lt;task-image&gt; bash -lc '
+docker run -it --rm --network none --cpus 2 -u 1000 -w /app -v "$PWD":/k &lt;task-image&gt; bash -lc '
   git apply /k/blind.patch &amp;&amp; git apply /k/test.patch &amp;&amp;
   ./test.sh --output_path /tmp/new.xml new; echo "new: $?";
   ./test.sh --output_path /tmp/base.xml base; echo "base: $?"'
 # a solve = both exit 0. Your test.patch goes on last, so it replaces any test.sh the agent wrote</code></pre>
 <h3>Read the numbers</h3>
-<ul class="check" data-k="calibrate">
+<ul class="check" data-k="blind">
+<li><input type="checkbox" id="k4"><label for="k4">Run 2 to 4 of each, and write down the stop condition before the first one. Read every failure: did it miss a rule the description states (a fair miss), or was the description unclear (fix that sentence, with consent)?<span class="why">Results vary a lot from run to run, and one run proves nothing.</span></label></li>
 <li><input type="checkbox" id="k1"><label for="k1">Compare each stand-in only with its own platform agent: Opus with Vega, Astra with Orion.<span class="why">Opus has a much bigger memory than Orion, so its length says nothing about Orion's.</span></label></li>
 <li><input type="checkbox" id="k2"><label for="k2">Orion length: find the largest single request (the context size) in the Astra log, and check whether it passed about 245K and got compacted.<span class="why">Without compaction, Orion runs end below about 242K and fail the 256K rule.</span></label></li>
 <li><input type="checkbox" id="k3"><label for="k3">Vega side: add up all the tokens the Opus run used. 800K to 1M or more in total is a good sign the task is deep enough for Orion to run long too.<span class="why">It's a rough guide, and only an Astra run or a real Orion run proves it.</span></label></li>
-<li><input type="checkbox" id="k4"><label for="k4">Run 2 to 4 of each before deciding anything. Read every failure: did it miss a rule the description states (a fair miss), or was the description unclear (fix that sentence)?<span class="why">Results vary a lot from run to run, and one run proves nothing.</span></label></li>
-<li><input type="checkbox" id="k5"><label for="k5">Review every local pass for a false pass, just as Trial QA would.<span class="why">A pass that slips through a test hole will also pass on the platform, and then be voided.</span></label></li>
+<li><input type="checkbox" id="k5"><label for="k5">Review every attempt with the twelve questions below, and every local pass for a false pass.<span class="why">A pass that slips through a test hole here will also pass on the platform, and then be voided.</span></label></li>
 <li><input type="checkbox" id="k6"><label for="k6">Before trusting your setup, run it on a task that already has platform runs and check that the lengths and tool-call counts roughly match.<span class="why">A local setup once measured 342K where the real Orion runs stopped at 216 to 239K.</span></label></li>
-<li><input type="checkbox" id="k7"><label for="k7">Once real platform runs exist, use those instead of more local runs. Don't regrade an already-measured patch unless one specific test's fairness is in doubt.<span class="why">Local runs only stand in for real ones. They cost your own usage and time.</span></label></li>
-</ul><p class="prog" data-p="calibrate"></p>
+<li><input type="checkbox" id="k7"><label for="k7">Once real platform runs exist, use those instead of more local runs.<span class="why">Local runs only stand in for real ones. They cost your own usage and time.</span></label></li>
+<li><input type="checkbox" id="j1"><label for="j1">Go or stop: do the full build only if length and solvability hold.<span class="why">A task too short or unsolvable here will not get better with more code.</span></label></li>
+</ul><p class="prog" data-p="blind"></p>
 <h3>Review each attempt: twelve questions</h3>
 <p>A pass/fail count hides why an attempt went the way it did. Answer these for each attempt on its own, using its log, its saved patch and its test output. Never assume two failures share a cause.</p>
 <ol>
@@ -174,118 +195,245 @@ docker run -it --rm --network none -u 1000 -w /app -v "$PWD":/k &lt;task-image&g
 </div></section>
 
 <section class="band" id="build"><div class="wrap grid"><div>
-<h2>Build: one contract, written three ways</h2>
+<h2>4. Full build: one contract, written three ways</h2>
 <p>The description, the tests and the reference describe the same contract. Nothing may be tested but unstated, stated but untested, or built beyond what is stated.</p>
 <h3>Description</h3>
 <ul class="check" data-k="build">
 <li><input type="checkbox" id="b1"><label for="b1">Write what the change does when it's finished, as a user would describe it. No implementation hints, no explanations of why.<span class="why">Task Prompt Quality flags explanations and over-specification.</span></label></li>
 <li><input type="checkbox" id="b2"><label for="b2">Name what a solver can't guess: routes, request and response keys, version numbers, status codes where they matter.<span class="why">If tests accept several spellings, reviewers read that as the description being incomplete.</span></label></li>
 <li><input type="checkbox" id="b3"><label for="b3">Keep it short: aim for about 250 words, in short paragraphs, plain ASCII, no em dashes, no URLs.<span class="why">Long unbroken paragraphs and odd characters get flagged.</span></label></li>
-<li><input type="checkbox" id="b4"><label for="b4">Write it in your own voice. When you fix it, change words inside your sentences rather than replacing whole sentences.<span class="why">Task Prompt Quality includes an AI-writing detector, and swapped-in polished sentences trip it.</span></label></li>
+<li><input type="checkbox" id="b4"><label for="b4">Write it in your own voice. When you fix it, change words inside your sentences rather than replacing whole sentences, and rerun the Pangram gate after any change.<span class="why">Task Prompt Quality includes an AI-writing detector, and swapped-in polished sentences trip it.</span></label></li>
 </ul>
 <h3>Tests</h3>
 <ul class="check" data-k="build">
 <li><input type="checkbox" id="b5"><label for="b5">For every assertion, ask: "Would a different but correct implementation fail this?" If yes, change the assertion.<span class="why">Test Quality and Trial QA fail tests tied to one way of building it.</span></label></li>
-<li><input type="checkbox" id="b6"><label for="b6">Test outcomes through the public surface only: no mocks of internals, no internal call order, no timing. Finish any background work before asserting.<span class="why">Hidden assumptions about the reference make fair solutions fail.</span></label></li>
+<li><input type="checkbox" id="b6"><label for="b6">Test stated outcomes through the public surface only: no mocks of internals, no internal call order, no timing. Finish any background work before asserting.<span class="why">Hidden assumptions about the reference make fair solutions fail.</span></label></li>
 <li><input type="checkbox" id="b7"><label for="b7">Cover each stated rule both ways: the case where it holds and the case where it is refused or fails.<span class="why">A missing side is a hole a wrong solution slips through.</span></label></li>
 <li><input type="checkbox" id="b8"><label for="b8">Where the description gives no exact code or order, accept every valid outcome.<span class="why">Tests that demand one of two valid behaviours are blocking in Trial QA.</span></label></li>
 <li><input type="checkbox" id="b9"><label for="b9">Only add new test files. Never edit the repo's existing tests.<span class="why">If the reference breaks an existing test, the reference is wrong.</span></label></li>
 </ul>
 <h3>Reference and Dockerfile</h3>
 <ul class="check" data-k="build">
-<li><input type="checkbox" id="b10"><label for="b10">Follow the closest existing feature in the repo: same patterns, names, validation, error messages and comment style. No dead code.<span class="why">Solution Quality compares you with the repo's own code.</span></label></li>
+<li><input type="checkbox" id="b10"><label for="b10">Follow the closest existing feature in the repo: same patterns, names, validation, error messages and comment style. Audit it hunk by hunk. No dead code.<span class="why">Solution Quality compares you with the repo's own code.</span></label></li>
+<li><input type="checkbox" id="d3"><label for="d3">No shortcuts. Where there is more than one way to implement something, choose the robust option, and keep it optimised for time and space.<span class="why">Reviewers find the shortcut, and a slow solution can push test.sh past its time limit.</span></label></li>
 <li><input type="checkbox" id="b11"><label for="b11">Every "check, then write" step must be safe if a second request lands in between (use the repo's conditional update or a transaction). If something fails partway, undo what was done.<span class="why">Races and leftovers are what reviewers find first.</span></label></li>
-<li><input type="checkbox" id="b12"><label for="b12">Dockerfile: start from the language's approved base image, pin every download, no comments, run as the normal user (uid 1000), everything works offline.<span class="why">Prechecks and the runs use exactly this image.</span></label></li>
+<li><input type="checkbox" id="b12"><label for="b12">Dockerfile: start from the language's Olympus base image, pin every download, no comments, run as <code>USER model</code> (uid 1000), everything works offline.<span class="why">Prechecks and the runs use exactly this image.</span></label></li>
 <li><input type="checkbox" id="b13"><label for="b13">Patches have no Windows line endings (CR characters).<span class="why">The platform strips them, so the patch stops applying.</span></label></li>
+<li><input type="checkbox" id="d4"><label for="d4">Build on your own machine. Containers are for verification only.<span class="why">Container slots are shared and limited.</span></label></li>
+</ul>
+<h3>Base tests and timing</h3>
+<ul class="check" data-k="build">
+<li><input type="checkbox" id="d1"><label for="d1">The base test list covers every existing test that touches the existing files you change. All of them pass on the untouched repo and with the reference applied.<span class="why">An existing rule your change breaks, with no test watching, gets passes voided in Trial QA.</span></label></li>
+<li><input type="checkbox" id="d2"><label for="d2">test.sh takes 18 minutes or less per mode at 2 CPUs, build included.<span class="why">The platform limit is 25 minutes per mode, and a slow build gets killed and reads as "failed everything".</span></label></li>
 </ul><p class="prog" data-p="build"></p></div>
 <aside><b>Nothing names the process</b>No file in the package (code, tests, Dockerfile, description) mentions the platform, agents, grading, AI or "the task". Write it as a normal contribution to the repo.</aside>
 </div></section>
 
-<section class="band" id="local"><div class="wrap grid"><div>
-<h2>Local checks: find the problems before you pay</h2>
-<p>Every paid check should confirm something you already know. Run these once, on the final files.</p>
-<h3>The four states</h3>
+<section class="band" id="audit"><div class="wrap grid"><div>
+<h2>5. Audit: find the problems before you pay</h2>
+<p>Every paid check should confirm something you already know. If Trial QA fails, bring its report here and audit the package against the findings. Take the findings from this Audit to <a href="#fixes">Fixes</a>.</p>
+<h3>Coverage and the contract map</h3>
+<ul class="check" data-k="audit">
+<li><input type="checkbox" id="z1"><label for="z1">Full coverage check: every stated outcome is tested, both fulfilled and violated, including boundaries and combinations.<span class="why">An outcome tested one way only is a hole a wrong solution slips through.</span></label></li>
+<li><input type="checkbox" id="z2"><label for="z2">Contract map: pair each description sentence with its tests and its reference lines. List what is stated but untested, tested but unstated, and built but unstated.<span class="why">Each of the three lists is a finding waiting to happen.</span></label></li>
+<li><input type="checkbox" id="z3"><label for="z3">Heavy research, no guesswork: back every implementation and test with the repo code, the upstream patterns, the spec and real runs.<span class="why">A claim without measured output is "unverified", and nothing gets done on it.</span></label></li>
+</ul>
+<h3>Reviews</h3>
+<ul class="check" data-k="audit">
+<li><input type="checkbox" id="c2"><label for="c2">Have someone who built none of it review the solution: every way it could give a wrong output, including two requests at once and failures halfway through.<span class="why">The builder misses their own blind spots.</span></label></li>
+<li><input type="checkbox" id="c3"><label for="c3">Review the tests: write a wrong implementation and see if the tests still pass (a hole), and a different correct one and see if a test fails (unfair).<span class="why">That is exactly what Test Quality and Trial QA do.</span></label></li>
+<li><input type="checkbox" id="c4"><label for="c4">Try to cheat: can something pass the tests without really building the feature?<span class="why">Reward Hacking looks for that.</span></label></li>
+<li><input type="checkbox" id="z4"><label for="z4">Every wrong output in the reference gets fixed, as a whole class. List each one for <a href="#fixes">Fixes</a>.<span class="why">A wrong output left in the reference is a critical finding in Solution Quality or Trial QA.</span></label></li>
+</ul><p class="prog" data-p="audit"></p>
+
+<h3 id="breakage">The breakage run is required in every Audit round</h3>
+<p>Run this locally during Audit. Change each line the reference solution adds, one small break at a time. Run only the tests that reach that line. List every break the tests do not notice. Finding and fixing these gaps early makes them less likely to surface in Trial QA. On one package, one local run listed 164 unnoticed breaks. The paid checks had named five, one per run.</p>
+<h3>1. When</h3>
+<ul>
+<li>During Audit, once the tests and reference are ready to review.</li>
+<li>On a repeat run, cover only the reference additions that are new or changed since the previous run. Finish this before Verification and the push.</li>
+</ul>
+<h3>2. The breaks, by language</h3>
+<p>Only lines the reference adds are broken. One break is switched on at a time; everything else is the plain reference.</p>
+<table class="stack"><thead><tr><th>Language</th><th>Breaks</th></tr></thead><tbody>
+<tr><td>Python</td><td>Negate an if/elif/while condition. Swap and/or. Turn a raise into pass. Drop a call. Drop a field or item update. Drop a dict key. Re-raise at the top of an except block.</td></tr>
+<tr><td>Java</td><td>Negate an if/while condition. Force a for condition false. Negate a ?: condition. Negate a boolean return. Force one side of &amp;&amp; true or one side of || false. Swap one &amp;&amp; and ||. Flip a boundary: &lt; and &lt;=, &gt; and &gt;=. Flip true/false. Negate a stream filter. Return the type's default (false, 0, null). Drop a call. Drop a collection add or put. Drop an assignment or field update. Drop a throw. Drop a return, continue or break.</td></tr>
+<tr><td>C and C++</td><td>The same list, with these differences: a default return is <code>{}</code>, and there is no stream filter. Pointer and integer conditions are negated as true/false.</td></tr>
+</tbody></table>
+<p>Every break must still compile. A break the compiler refuses counts as noticed, by the compiler. Record it as "not compiled", apart from the tests' catches.</p>
+<h3>3. Run only the tests that reach the line</h3>
+<ul>
+<li><b>Python:</b> run the new tests once under coverage, recording which test runs each line. A break then runs only those tests and stops at the first failure.</li>
+<li><b>Java:</b> run each new test once with every break off, recording which breaks it reaches. A break then runs only those tests, fastest first, in one warm test process. If a failing test still fails with the break off, the process is restarted and the break counts as noticed.</li>
+<li><b>No per-test record</b> (module-level code, or a language or runner without it): say how tests were picked. Module-level lines run the whole new list. Otherwise the whole new suite runs once to see which breaks any test reaches, and each of those runs the whole suite. A break no test reaches is "unreached" without running.</li>
+</ul>
+<h3>4. Sort every unnoticed break into three piles</h3>
+<table class="stack"><thead><tr><th>Pile</th><th>The rule</th><th>Example</th><th>Then</th></tr></thead><tbody>
+<tr><td>Harmless</td><td>No sequence of requests, restarts or injected faults shows a caller a different result. Name the mechanism (file:line), or run the break and show the same public output.</td><td>A guard a caller already enforces; a cache whose loss only costs time; a log line; a &lt; versus &lt;= where the equal case can't happen.</td><td>Nothing</td></tr>
+<tr><td>Outside the description</td><td>A caller can see a difference, but no sentence of the description states that outcome. If it takes two readings to fit a sentence, it is ambiguous, and it goes here too.</td><td>A fallback for input no sentence mentions; existing behaviour the reference copied; a branch for a case no sentence names.</td><td>If nothing settles it, it is a fairness issue, and its scope is worth keeping, keep it: fold its outcome into the description sentence it fits and rerun the text gate (no wait for consent), and then it gets a test. Otherwise no test, and take it out of the reference.</td></tr>
+<tr><td>Described</td><td>A sentence states the outcome this line produces. Quote it. A solution without the line is wrong and would still pass.</td><td>The description says usage is returned after removal; dropping the release call leaves it held, and every test still passes.</td><td>Write a test</td></tr>
+</tbody></table>
+<p>For a long list, split the sort by area: one reviewer per area.</p>
+<h3>5. Which tests get added, and the keep rule</h3>
+<p>Every reproducible blocker gets fixed, with tests, as long as it can be tested fairly. Fairly means the description or the repo's existing behaviour settles the expected result. Only two kinds of test are never added: out-of-scope tests, which nothing stated settles, and unfair tests, which a different but correct implementation would fail.</p>
+<p>The keep rule for every new test has two parts:</p>
+<ol>
+<li>It passes on the reference.</li>
+<li>It fails on the reference with its break switched on.</li>
+</ol>
+<p>A saved or graded run that fails the test never blocks it. Judge that run against the description instead. If it is wrong on a stated outcome, the run is wrong and the test stays. If its output is different but correct, the test is unfair, and it is dropped. Never loosen a test until it stops noticing its break.</p>
+<h3>6. When the reference is the one that is wrong</h3>
+<p>Every wrong output in the reference gets fixed, as a whole class, in <a href="#fixes">Fixes</a>. A test goes in only once the fixed reference passes it. Then sweep the repo's own tests around the changed code again.</p>
+<h3>7. One independent review, then one final re-grade</h3>
+<ul>
+<li>Someone who built none of it reviews the whole batch before the push: the new tests, every reference fix and its side effects, and every test with no sentence behind it.</li>
+<li>Then re-grade the exact bytes you will push: the reference and each saved run on both test lists, test.sh in both modes on the untouched repo and on the reference, and the existing tests that touch the files you change (never the whole suite). Read every result before the push. A run that fails a new test is judged against the description, as in step 5.</li>
+</ul>
+<h3>8. Record the counts</h3>
+<table class="stack"><thead><tr><th>Count</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Breaks</td><td>All the breaks made</td></tr>
+<tr><td>Caught</td><td>A test noticed it</td></tr>
+<tr><td>Not compiled</td><td>The compiler refused it</td></tr>
+<tr><td>Unnoticed: harmless / outside / described</td><td>The three piles; their sum is everything unnoticed</td></tr>
+<tr><td>Unreached</td><td>Of the unnoticed, how many sit in lines no test runs</td></tr>
+<tr><td>Each described break</td><td>Its test, and its keep-rule result on the reference and with the break</td></tr>
+</tbody></table>
+<ul class="check" data-k="breakage">
+<li><input type="checkbox" id="m1"><label for="m1">The first breakage run covered all reference additions, and any repeat covered the new or changed additions.</label></li>
+<li><input type="checkbox" id="m2"><label for="m2">Every unnoticed break sorted: harmless, outside or described, with the mechanism or the quoted sentence.</label></li>
+<li><input type="checkbox" id="m3"><label for="m3">Every described break that can be tested fairly has a kept test.</label></li>
+<li><input type="checkbox" id="m4"><label for="m4">The keep rule passed for every kept test: it passes on the reference and fails with its break. Each run that fails a kept test was judged against the description, and any test that failed a correct run was dropped.</label></li>
+<li><input type="checkbox" id="m5"><label for="m5">Counts recorded: breaks, caught, not compiled, each pile, unreached.</label></li>
+<li><input type="checkbox" id="m6"><label for="m6">Final re-grade read in full on the exact bytes you push.</label></li>
+</ul><p class="prog" data-p="breakage"></p></div>
+<aside><b>Use several reviewers</b>Run two or three independent reviewers on the same full job, not one each on a slice. A finding two of them raise on their own is very likely real. One raised by a single reviewer still gets checked, because it may be what the others missed. <b style="margin-top:12px">Done means</b>Every unnoticed break is sorted. Every fairly testable described break has a kept test that passes on the reference and fails with its break. Every run that fails one was judged against the description. The counts are recorded, and the final re-grade is read on the exact bytes. Until all of that holds, Trial QA waits. <b style="margin-top:12px">What it can't show</b>It shows what the reference contains that no test notices. It can't show what the reference is missing: that is still the reviewers' job.</aside>
+</div></section>
+
+<section class="band" id="fixes"><div class="wrap grid"><div>
+<h2>6. Fixes: every error, reproduced and fixed as a class</h2>
+<p>Errors found in <a href="#audit">Audit</a> and in platform checks before Trial QA come here. A Trial QA failure goes through Audit first. When the fixes are done, go to <a href="#verify">Verification</a>.</p>
+<ul class="check" data-k="fixes">
+<li><input type="checkbox" id="x1"><label for="x1">Reproduce each error before you fix it.<span class="why">Unreproduced findings waste time, and no test is written for a finding nobody reproduced.</span></label></li>
+<li><input type="checkbox" id="x2"><label for="x2">Research it thoroughly before changing anything: the repo code, the upstream pattern, the spec. No guesswork.<span class="why">A fix built on a guess opens the next finding.</span></label></li>
+<li><input type="checkbox" id="x3"><label for="x3">Check whether the same blocker reproduces anywhere else: sibling paths, entry points, formats, callers. Fix every instance with the same verified approach.<span class="why">A narrow fix drew the neighbouring finding 4 times out of 4.</span></label></li>
+<li><input type="checkbox" id="x4"><label for="x4">Choose the robust option, never a shortcut, and keep it optimised for time and space.<span class="why">A shortcut fix is the next round's finding.</span></label></li>
+<li><input type="checkbox" id="x5"><label for="x5">Prove the fix: the old bytes show every instance, the new bytes clear each one, the existing tests that touch the files you change and each saved run still pass, and the repeat <a href="#breakage">Audit breakage run</a> finds no new test gap in the new or changed reference additions.<span class="why">A fix can open a new hole.</span></label></li>
+<li><input type="checkbox" id="x6"><label for="x6">A fix may not add tests for findings nobody reproduced, change the description wording outside the two folds (an unsettled fairness issue worth keeping, or a closed false pass that leaves no pass) without consent, or rerun anything it does not make stale.<span class="why">Every extra change is one more place for a reviewer to pick at, and every rerun costs.</span></label></li>
+<li><input type="checkbox" id="x7"><label for="x7">Batch the fixes, then go to <a href="#verify">Verification</a>.<span class="why">Every push costs 0.5 tokens, and each one makes checks stale.</span></label></li>
+</ul><p class="prog" data-p="fixes"></p></div>
+<aside><b>Fix the class, not the case</b>In the <a href="#example">worked example</a>, "nothing left unfinished" had been fixed one failure path at a time, and Trial QA found the next path. Fix every path that shares the cause in one go.</aside>
+</div></section>
+
+<section class="band" id="verify"><div class="wrap grid"><div>
+<h2>7. Verification: the final four states, in Docker</h2>
+<p>Run it on the final bytes and the cached image, before every push to the platform after the full build, including after each fix.</p>
 <table class="stack"><thead><tr><th>Repo</th><th>Tests</th><th>Must</th></tr></thead><tbody>
 <tr><td>Untouched</td><td>Existing tests</td><td>Pass</td></tr>
 <tr><td>Untouched</td><td>Your new tests</td><td>Fail (every new test)</td></tr>
 <tr><td>With your reference</td><td>Your new tests</td><td>Pass</td></tr>
 <tr><td>With your reference</td><td>Existing tests</td><td>Pass</td></tr>
 </tbody></table>
-<ul class="check" data-k="local">
-<li><input type="checkbox" id="c1"><label for="c1">Run the four states in a fresh build of your Docker image, offline, as uid 1000, three times. Then once as root, and once as uid 4242 with the image's ENV cleared.<span class="why">The platform runs test.sh in all three ways. This mirrors Verify Tests, Verify Solution and Verify Flakiness. Any difference between repeats is flakiness.</span></label></li>
-<li><input type="checkbox" id="c2"><label for="c2">Have someone who didn't build it review the solution: every way it could give a wrong output, including two requests at once and failures halfway through.<span class="why">The builder misses their own blind spots.</span></label></li>
-<li><input type="checkbox" id="c3"><label for="c3">Review the tests: write a wrong implementation and see if the tests still pass (a hole), and a different correct one and see if a test fails (unfair).<span class="why">That is exactly what Test Quality and Trial QA do.</span></label></li>
-<li><input type="checkbox" id="c4"><label for="c4">Try to cheat: can something pass the tests without really building the feature?<span class="why">Reward Hacking looks for that.</span></label></li>
-<li><input type="checkbox" id="c5"><label for="c5">Reproduce every finding before fixing it, fix them all in one pass, then check once more.<span class="why">A fix can open a new hole. Unreproduced findings waste time.</span></label></li>
-</ul><p class="prog" data-p="local"></p></div>
-<aside><b>Use several reviewers</b>Run two or three independent reviewers on the same full job, not one each on a slice. A finding two of them raise on their own is very likely real. One raised by a single reviewer still gets checked, because it may be what the others missed.</aside>
+<ul class="check" data-k="verify">
+<li><input type="checkbox" id="c1"><label for="c1">Run the four states from your cached Docker image, offline, at 2 CPUs: as uid 1000 three times, then once as root, and once as uid 4242 with the image's ENV cleared.<span class="why">The platform runs test.sh in all three ways. This mirrors Verify Tests, Verify Solution and Verify Flakiness. Any difference between repeats is flakiness.</span></label></li>
+<li><input type="checkbox" id="y1"><label for="y1">Each mode finishes in under 25 minutes, build included. Aim for 18.<span class="why">The platform kills a mode at 25 minutes.</span></label></li>
+<li><input type="checkbox" id="y2"><label for="y2">Use the cached image. Never pass <code>--no-cache</code>. A Dockerfile change is one appended step FROM the cached image.<span class="why">A full rebuild costs time and can pull different bytes from the image you checked.</span></label></li>
+<li><input type="checkbox" id="y3"><label for="y3">Run at most 4 containers at once, each with a time limit and a stated end time.<span class="why">The build machine is shared.</span></label></li>
+<li><input type="checkbox" id="y4"><label for="y4">Run it again before every push after the full build, including after each fix.<span class="why">Verify the same bytes you will push to the platform.</span></label></li>
+<li><input type="checkbox" id="o5"><label for="o5">Lint the package and verify the task before the push (the squad's <code>lint-package.sh</code> and <code>verify-task.sh</code>).</label></li>
+</ul><p class="prog" data-p="verify"></p>
+<pre><button class="copy" type="button">Copy</button><code># untouched repo: existing tests pass, new tests fail
+docker run --rm --network none --cpus 2 -u 1000 -w /app -v "$PWD":/k &lt;task-image&gt; bash -lc '
+  git apply /k/test.patch &amp;&amp;
+  ./test.sh --output_path /tmp/base.xml base; echo "base (must pass): $?";
+  ./test.sh --output_path /tmp/new.xml new; echo "new (must fail): $?"'
+
+# with the reference: both modes pass
+docker run --rm --network none --cpus 2 -u 1000 -w /app -v "$PWD":/k &lt;task-image&gt; bash -lc '
+  git apply /k/solution.patch &amp;&amp; git apply /k/test.patch &amp;&amp;
+  ./test.sh --output_path /tmp/new.xml new; echo "new: $?";
+  ./test.sh --output_path /tmp/base.xml base; echo "base: $?"'
+
+# repeat: -u 1000 three times, -u 0 once, -u 4242 once with ./test.sh run under env -i</code></pre></div>
+<aside><b>Containers are for this</b>Builds and small-fix probes run on your own machine. Containers are for verification: this four-state matrix and the offline checks around it.</aside>
 </div></section>
 
-<section class="band" id="checks"><div class="wrap grid"><div>
-<h2>Platform checks: one at a time, cheapest first</h2>
-<ul class="check" data-k="checks">
-<li><input type="checkbox" id="p1"><label for="p1">Push, then pull it back and confirm the platform holds exactly your files.<span class="why">A push can leave an old file in place, and then you pay to check the wrong version.</span></label></li>
-<li><input type="checkbox" id="p2"><label for="p2">Read the challenge's status before any paid step.<span class="why">A teammate may already have run it. Cancelling doesn't refund.</span></label></li>
-<li><input type="checkbox" id="p3"><label for="p3">Prechecks first, every time the content changes.<span class="why">They are the cheapest and catch the most.</span></label></li>
-<li><input type="checkbox" id="p4"><label for="p4">Then the checks that fail most often: Task Prompt Quality (if the description changed), then Solution Quality and Test Quality.<span class="why">A late failure would make the checks you already paid for stale.</span></label></li>
-<li><input type="checkbox" id="p5"><label for="p5">Then the rest: Verify Tests, Verify Solution, Verify Flakiness, Reward Hacking.</label></li>
-<li><input type="checkbox" id="p6"><label for="p6">Scope Gate last, right before agent runs.<span class="why">Any content change makes it stale, and runs need it fresh.</span></label></li>
+<section class="band" id="platform"><div class="wrap grid"><div>
+<h2>8. Platform: push once, then one check at a time</h2>
+<h3>Push and read</h3>
+<ul class="check" data-k="platform">
+<li><input type="checkbox" id="p1"><label for="p1">Push once, then pull it back and confirm the platform holds exactly your files.<span class="why">A push can leave an old file in place, and then you pay to check the wrong version.</span></label></li>
+<li><input type="checkbox" id="o1"><label for="o1">Batch your fixes into one push.<span class="why">Every push runs the automatic prechecks and costs 0.5 tokens.</span></label></li>
+<li><input type="checkbox" id="p2"><label for="p2">Read the challenge's status before any paid step, and again after a push, a finished check or a platform edit.<span class="why">A teammate may already have run it. Cancelling doesn't refund.</span></label></li>
+</ul>
+<h3>The first push after the scaffold passed Scope Gate</h3>
+<ol>
+<li>Prechecks.</li>
+<li>Scope Gate.</li>
+<li>The quality checks, one after another: Task Prompt Quality first if the description changed, then Verify Tests, Verify Solution, Solution Quality, Test Quality, Verify Flakiness, Reward Hacking, then Task Prompt Quality if it has not run yet.</li>
+</ol>
+<h3>Every later push, mostly after fixes</h3>
+<p>Run the failing checks and their prerequisites only:</p>
+<table class="stack"><thead><tr><th>What changed</th><th>Run, in this order</th></tr></thead><tbody>
+<tr><td>A test fixed</td><td>Verify Tests, Verify Solution, Test Quality</td></tr>
+<tr><td>A timing-related test changed</td><td>The same, plus Verify Flakiness</td></tr>
+<tr><td>The solution touched</td><td>Verify Solution, Solution Quality</td></tr>
+<tr><td>The verifier (test.sh) touched</td><td>Verify Tests, Verify Solution, Test Quality</td></tr>
+<tr><td>The description changed</td><td>Task Prompt Quality first</td></tr>
+<tr><td>Several changes in one push</td><td>The union, run once, in the order Verify Tests, Verify Solution, Solution Quality, Test Quality, Verify Flakiness</td></tr>
+</tbody></table>
+<p>Once these pass, run every other stale check one at a time. Scope Gate runs last, right before rollouts.</p>
+<ul class="check" data-k="platform">
 <li><input type="checkbox" id="p7"><label for="p7">Start one check, read its verdict, then start the next. Never queue them all. Never rerun a check whose verdict is still current.<span class="why">Queued checks keep charging after the first one fails.</span></label></li>
-<li><input type="checkbox" id="p8"><label for="p8">On a failure: read the whole report, reproduce it locally, fix it, rerun only that check.</label></li>
-</ul><p class="prog" data-p="checks"></p>
+<li><input type="checkbox" id="p8"><label for="p8">A check failure before Trial QA blocks every later check. Quote the whole report, then take it to <a href="#fixes">Fixes</a>, then <a href="#verify">Verification</a>, then push again.<span class="why">A check run after a failure is paid for and then made stale by the fix.</span></label></li>
+</ul>
 <pre><button class="copy" type="button">Copy</button><code>shipd problems push &lt;id&gt; -d &lt;package&gt;     # then: shipd problems pull &lt;id&gt; -d /tmp/check and compare
 shipd checks view &lt;id&gt;                      # status first
 shipd checks run-prechecks &lt;id&gt;
-shipd checks run-check &lt;id&gt; --check=solutionQuality   # one key at a time
-shipd checks wait &lt;id&gt;
-shipd checks run-scope-gate &lt;id&gt;            # last</code></pre></div>
-<aside><b>Check names</b>Task Prompt Quality is <code>descriptionQuality</code>, Test Quality is <code>verifyFairness</code>. The others use their own names: <code>solutionQuality</code>, <code>rewardHacking</code>, <code>verifyTests</code>, <code>verifySolution</code>, <code>verifyFlakiness</code>.</aside>
-</div></section>
-
-<section class="band" id="runs"><div class="wrap grid"><div>
-<h2>Agent runs: one Orion run first, and read every run</h2>
-<ul class="check" data-k="runs">
-<li><input type="checkbox" id="a1"><label for="a1">Start with a single Orion run. Read it fully before spending more.<span class="why">Tokens are limited. One run is enough to show a broken test, an unfair task or a run far too short, without paying for four.</span></label></li>
-<li><input type="checkbox" id="a1b"><label for="a1b">Run the other 3 Orion runs only if that first run looks sound: a fair verdict, no fault in your tests or description, and a length that could reach 256K.<span class="why">The task needs 4 Orion runs in the end, so a sound first run is never wasted.</span></label></li>
-<li><input type="checkbox" id="a1c"><label for="a1c">Vega is no longer required. Run it only when you still need a pass and expect Vega to get one.<span class="why">A Vega pass is a valid pass, so it covers the "solvable" rule when Orion has none. If Orion already passed 1 of 4 at 256K or more, you don't need Vega at all. Orion's own rules (25% at most, 256K) still have to hold either way.</span></label></li>
-<li><input type="checkbox" id="a2"><label for="a2">Read each run's verdict and summary as soon as it lands.<span class="why">A broken test shows up in the first run. Don't let it burn the rest.</span></label></li>
-<li><input type="checkbox" id="a3"><label for="a3">"Missed requirement" is a fair fail, which is good. "Test mismatch", "test broken" or "undocumented requirement" means your tests or description are at fault: fix them before spending again.</label></li>
-<li><input type="checkbox" id="a4"><label for="a4">Check every pass for a false pass: did it really implement every rule? Have two people review it independently.<span class="why">Reviewers void passes that slipped through test holes.</span></label></li>
-<li><input type="checkbox" id="a5"><label for="a5">Too many solves: don't give up on the task. Close the holes the passes used, fix unfair tests, then measure again.</label></li>
-<li><input type="checkbox" id="a6"><label for="a6">No solves: add one behavioural hint (or use the hint field). Never weaken a test and never add scope.</label></li>
-<li><input type="checkbox" id="a7"><label for="a7">After a genuine solve, lock that version. Fix only flagged items, and never add scope.</label></li>
-</ul><p class="prog" data-p="runs"></p>
+shipd checks run-scope-gate &lt;id&gt;
+shipd checks run-check &lt;id&gt; --check=verifyTests   # one key at a time, in the order above
+shipd checks wait &lt;id&gt;</code></pre>
+<h3>Rollouts</h3>
+<ul class="check" data-k="platform">
+<li><input type="checkbox" id="a1"><label for="a1">Run Orion: 4/4 is required but start with one and at most 2 for the first time. Read every verdict and sequence length as it lands. The rules: at most 1 of 4 solves, the 256K rule, and no unfair, broken, environment or cheating flags.<span class="why">The task needs 4 Orion runs, and a broken test shows up in the first one to land.</span></label></li>
+<li><input type="checkbox" id="a3"><label for="a3">"Missed requirement" is a fair fail, which is good. "Test mismatch", "test broken" or "undocumented requirement" means your tests or description are at fault: take it to Fixes before spending again.</label></li>
+<li><input type="checkbox" id="o3"><label for="o3">If Orion fails, investigate the runs yourself. Report fair misses, and check shared blind spots thoroughly.<span class="why">A blind spot every run shares may be a description gap, not difficulty.</span></label></li>
+<li><input type="checkbox" id="a1c"><label for="a1c">Vega only when Orion has 4 runs meeting the rules with no solve, and an Opus run was measured solving where Astra failed.<span class="why">A Vega pass is a valid pass, but only measured evidence justifies paying for one.</span></label></li>
+<li><input type="checkbox" id="a6"><label for="a6">The description is touched only when agent runs have a false pass and closing that hole leaves no pass. Then fold the behaviour those runs got wrong, as an outcome, into the sentence it fits, and rerun the text gate. No wait for consent. Never a new sentence, never a weaker test, never added scope. There is no hint field on the platform.</label></li>
+<li><input type="checkbox" id="a5"><label for="a5">Too many solves: don't give up on the task. Take it to Fixes: close the holes the passes used with fair tests, fix unfair tests, then measure again.</label></li>
+<li><input type="checkbox" id="a7"><label for="a7">After a solve, lock that version and add no scope after it. A rollout flag goes to Fixes, then Verification, then back here.</label></li>
+</ul>
 <pre><button class="copy" type="button">Copy</button><code>shipd runs presets &lt;id&gt;                    # live costs
-shipd runs start &lt;id&gt; --mix "Orion:1"     # one run first
-shipd runs start &lt;id&gt; --mix "Orion:3"     # only if the first run looks sound
+shipd runs start &lt;id&gt; --mix "Orion:4"
 shipd runs list &lt;id&gt;
-shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</code></pre></div>
-<aside><b>Stop rule</b>Before each round, write down the one decision it makes and when you stop. Two full rounds with no pass and nothing fixable means park the task rather than redesigning it a third time.</aside>
-</div></section>
-
-<section class="band" id="tqa"><div class="wrap grid"><div>
-<h2>Trial QA: the reviewer attacks your work and every run</h2>
-<p>Trial QA reviews the task and every graded run. It tests things your tests never do, and it can void a pass. Here is what it looks for:</p>
+shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</code></pre>
+<h3>Trial QA: the reviewer attacks your work and every run</h3>
+<p>Trial QA reviews the task and each graded run. It tests things your tests never do, and it can void a pass. For each run it asks whether the outcome was right, whether a fail was fair, whether a pass really met every rule, whether existing behaviour changed, and whether a different correct solution would pass the same tests. Here is what it looks for:</p>
 <table class="stack"><thead><tr><th>The reviewer...</th><th>What it means for you</th></tr></thead><tbody>
 <tr><td>Probes the reference with faults the tests never use: an update in the middle of an operation, an internal call failing right after a record was written</td><td>A wrong result here is a critical, blocking defect in your reference</td></tr>
 <tr><td>Voids a pass that changed any existing behaviour, even one no test checked</td><td>Even a long, genuine-looking solve is voided this way. Test the existing rule your feature touches, and say it in the description</td></tr>
-<tr><td>Calls a test hole blocking if a concrete wrong solution would pass, even when no run used it</td><td>Close holes before Trial QA, not after</td></tr>
+<tr><td>Calls a test hole blocking if a concrete wrong solution would pass, even when no run used it</td><td>Find test holes during Audit and close them during Fixes</td></tr>
 <tr><td>Blocks tests that demand one of two valid outcomes, or that set up states the public API can't produce</td><td>Accept every valid outcome; build test states through the API</td></tr>
 <tr><td>Reads lists of accepted aliases as the description being incomplete</td><td>Name the route, body, version and keys once, and drop the aliases</td></tr>
 </tbody></table>
-<ul class="check" data-k="tqa">
-<li><input type="checkbox" id="t1"><label for="t1">For every existing behaviour the feature touches, add a test of the existing rule and state it in the description.</label></li>
-<li><input type="checkbox" id="t2"><label for="t2">Probe the reference and every passing run yourself: change the object halfway through an operation, make an internal call fail after a write. Nothing wrong may be left behind.</label></li>
-<li><input type="checkbox" id="t3"><label for="t3">Answer five questions for every run: Was the outcome right? If it failed, was the fail fair? If it passed, was every rule really met? Did it change existing behaviour? Would a different correct solution pass the same tests?</label></li>
+<ul class="check" data-k="platform">
+<li><input type="checkbox" id="o4"><label for="o4">A platform pass goes straight to Trial QA, with no false-pass review of our own first.<span class="why">Trial QA does that review itself, on every run.</span></label></li>
+<li><input type="checkbox" id="t1"><label for="t1">For every existing behaviour the feature touches, test the existing rule and state it in the description.</label></li>
+<li><input type="checkbox" id="t2"><label for="t2">Probe the reference yourself during the Audit: change the object halfway through an operation, make an internal call fail after a write. Nothing wrong may be left behind.</label></li>
+<li><input type="checkbox" id="t5"><label for="t5">Confirm the Audit records a completed <a href="#breakage">breakage run</a> for the version entering Trial QA.<span class="why">The breakage run belongs to the local Audit. Trial QA runs on the platform.</span></label></li>
 <li><input type="checkbox" id="t4"><label for="t4">Only run Trial QA once every check passes and the runs meet the criteria. It is the most expensive check.</label></li>
-</ul><p class="prog" data-p="tqa"></p></div>
-<aside><b>Trial QA = all checks plus false passes</b>Think of it as the solution, test, cheat and description reviews all at once, plus a hunt for false passes in every run. If your local reviews covered those, Trial QA confirms them.</aside>
+</ul>
+<h3>After Trial QA</h3>
+<p>If Trial QA fails, take its report back to <a href="#audit">Audit</a>, then take the Audit findings to <a href="#fixes">Fixes</a>.</p>
+<ul class="check" data-k="platform">
+<li><input type="checkbox" id="o6"><label for="o6">If Trial QA passes, submit the package immediately.</label></li>
+</ul><p class="prog" data-p="platform"></p></div>
+<aside><b>Check names</b>Task Prompt Quality is <code>descriptionQuality</code>, Test Quality is <code>verifyFairness</code>. The others use their own names: <code>solutionQuality</code>, <code>rewardHacking</code>, <code>verifyTests</code>, <code>verifySolution</code>, <code>verifyFlakiness</code>. <b style="margin-top:12px">Stop rule</b>Before each round, write down the one decision it makes and when you stop. Never park or retire a task on your own: balance it first, and take a park call to the package owner with the measured evidence. <b style="margin-top:12px">Trial QA = all checks plus false passes</b>Think of it as the solution, test, cheat and description reviews all at once, plus a hunt for false passes in every run. The local Audit reduces the chance that Trial QA finds gaps.</aside>
 </div></section>
 
 <section class="band" id="mistakes"><div class="wrap">
 <h2>The mistakes that cost the most</h2>
 <table class="stack"><thead><tr><th>Mistake</th><th>What it costs you</th><th>Do this instead</th></tr></thead><tbody>
-<tr><td>Running quality checks before prechecks</td><td>Paid checks that the cheap prechecks would have caught</td><td>Prechecks first after every change</td></tr>
+<tr><td>Running quality checks before prechecks and Scope Gate on a first push</td><td>Paid checks that the cheap prechecks would have caught</td><td>Follow the push rules in <a href="#platform">Platform</a></td></tr>
 <tr><td>Queuing all checks at once</td><td>Paying for checks after the first one has already failed</td><td>One check, read it, then the next</td></tr>
 <tr><td>Starting a run someone already started</td><td>The same runs paid for twice; cancelling doesn't refund</td><td>Read the status before any spend</td></tr>
 <tr><td>Adding a sentence for every agent miss</td><td>A bloated description that fails Task Prompt Quality</td><td>Clarify the existing sentence instead</td></tr>
@@ -306,8 +454,8 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <h3>False positive</h3>
 <p>A run graded PASS that shouldn't be. The agent got something wrong, but no test checks it, so it slipped through. Trial QA hunts these and voids the pass. It also hunts the opposite, a false fail: a correct run that failed because a test asked for more than the description or the repo does.</p>
 <ul class="check" data-k="fp">
-<li><input type="checkbox" id="f1"><label for="f1">For every pass, ask what it does that your reference doesn't. Then ask if any test notices.<span class="why">The reviewer compares each passer with your reference. A difference no test notices is a false pass.</span></label></li>
-<li><input type="checkbox" id="f2"><label for="f2">Close a hole with a fair test, then prove it: the wrong version fails the new test and still passes the suite that graded the batch.<span class="why">If the wrong version already failed the old suite, there was no hole to close.</span></label></li>
+<li><input type="checkbox" id="f1"><label for="f1">For every local blind pass, ask what it does that your reference doesn't. Then ask if any test notices. A platform pass goes straight to Trial QA instead.<span class="why">The reviewer compares each passer with your reference. A difference no test notices is a false pass.</span></label></li>
+<li><input type="checkbox" id="f2"><label for="f2">Close a hole with a fair test, then prove it: the wrong version fails the new test and still passes the suite that graded the batch. The test passes on the reference and fails with the break.<span class="why">If the wrong version already failed the old suite, there was no hole to close.</span></label></li>
 <li><input type="checkbox" id="f3"><label for="f3">For every fail, read why. If the agent did what the untouched repo does, your test is wrong, not the agent.<span class="why">A strict test once failed an agent for giving the repo's own error in a race. Trial QA called it misgraded.</span></label></li>
 <li><input type="checkbox" id="f4"><label for="f4">After a fix, re-grade the batch's patches on your new tests, through your own test.sh, before paying for new runs.<span class="why">It shows the new pass count for free. One fair fix moved a batch from 2 of 4 to 1 of 4.</span></label></li>
 </ul>
@@ -339,7 +487,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <li><input type="checkbox" id="n3"><label for="n3">Read each failing run's log, not just its count. An error raised inside a test helper, a mock or a fixture is your fault, not the agent's.<span class="why">One "regression" turned out to be a database error caused by a mock id, not a wrong answer.</span></label></li>
 <li><input type="checkbox" id="n4"><label for="n4">When several agents fail the same test in the same way, suspect the test or the sentence behind it first.<span class="why">Three of four agents failing the same three tests was a helper problem, not three agents making one mistake.</span></label></li>
 <li><input type="checkbox" id="n5"><label for="n5">Grade the way the grader does: put back any existing test the agent edited, then run your baseline list.<span class="why">Agents rewrite existing tests to suit their change. Grading in that order shows which fails are real regressions and which ones your baseline list caused.</span></label></li>
-<li><input type="checkbox" id="n6"><label for="n6">Fix only what was flagged, with the smallest change that answers it.<span class="why">Tests added to get ahead of the reviewer gave it more to pick at. Every extra test is one more place to be unfair.</span></label></li>
+<li><input type="checkbox" id="n6"><label for="n6">Fix what you reproduced, every instance of it, with the robust option. Never add tests for findings nobody reproduced.<span class="why">Tests added to get ahead of the reviewer, for findings nobody had reproduced, gave it more to pick at. Every extra test is one more place to be unfair.</span></label></li>
 <li><input type="checkbox" id="n7"><label for="n7">After the fix, count the passes again.<span class="why">Making a test fair turns fails into passes. One fair fix took a batch from 1 of 4 to 2 of 4, which is over Orion's 25% limit.</span></label></li>
 <li><input type="checkbox" id="n8"><label for="n8">Don't loosen a test to rescue an agent that really got it wrong.<span class="why">A fair fail, "missed requirement", is what you want. Only loosen what the description doesn't ask for.</span></label></li>
 </ul><p class="prog" data-p="fn"></p></div>
@@ -362,7 +510,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <tr><td>v8</td><td>v5 content with the current description. Four Orion runs.</td><td>Run #2 solved at 449K. #3 came back "test broken", #1 and #4 "regression". Trial QA failed: 2 blocking. Version locked.</td><td>The helper that pauses one member's work matched only messages carrying the id the reference uses. Runs #1, #3 and #4 send that work under another record's id. Also, a stock baseline test passed a mock as a record id.</td></tr>
 <tr><td>v9, 2026-12-10</td><td>Test patch only: both Trial QA fixes. The helper fix alone made run #3 pass everything (2 of 4). The repo's 21 restart-cleanup tests joined the baseline list (18 to 39); run #3 fails one of them.</td><td>Test Quality failed twice, one finding each: no test sends a non-boolean value for a boolean field, and no test lists sets as a non-admin.</td><td>Real gaps, already in the suite. Each paid run named one.</td></tr>
 <tr><td>v10, 2026-12-10</td><td>A fresh version from locked v8 with every flagged fix (85 tests). Then one push per finding.</td><td>Test Quality failed three more times: captures not checked when no service can take the work, source status not checked after that failure, a usage counter not checked after a capture is removed.</td><td>Same as v9. After the fourth failure a stop rule was agreed: two more and spending on this version stops.</td></tr>
-<tr><td>v10, final round</td><td>One batch from a local breakage run: 102 tests, two reference fixes, description and Dockerfile unchanged. One push.</td><td>All quality checks and Scope Gate passed. Re-grade: Orion 1 of 4, solve at 449K. Trial QA passed, 0 blocking, 1 non-blocking. Accepted 2026-12-11.</td><td>The gaps were found locally, all at once, and every new test already passed on all four runs.</td></tr>
+<tr><td>v10, final round</td><td>One batch from a local breakage run: 102 tests, two reference fixes, description and Dockerfile unchanged. One push.</td><td>All quality checks and Scope Gate passed. Re-grade: Orion 1 of 4, solve at 449K. Trial QA passed, 0 blocking, 1 non-blocking. Accepted 2026-12-11.</td><td>The gaps were found locally, all at once, and fixed in one batch.</td></tr>
 </tbody></table>
 <h3>What led to the failures</h3>
 <table class="stack"><thead><tr><th>Cause</th><th>Evidence in this case</th></tr></thead><tbody>
@@ -376,9 +524,9 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <h3>What led to the pass</h3>
 <ol>
 <li><b>Break the reference locally, in every added line.</b> One change at a time: negate a condition, drop a call, drop a raise, drop a field update, force one side of an and/or. Run the tests that execute that line. Here: 347 single changes, plus 41 of 116 from extra kinds, at zero tokens. Of the 347, 183 were noticed, 89 ran but went unnoticed and 75 sat in lines no test reaches.</li>
-<li><b>Sort every unnoticed item into one of three piles.</b> Harmless: no sequence of requests, restarts or injected faults shows a caller a different result. Outside the description: a caller sees a difference the description doesn't state, so it never gets a test. A described outcome: write a test. Four workers took one area each, with a cap of about six new tests per area.</li>
-<li><b>Keep a new test only if three things hold.</b> It passes on the reference. It fails on the reference with the targeted change. It passes on every graded run. Trial QA can only call a test unfair through a run that fails it, so a test kept this way gives it no such run.</li>
-<li><b>Fix the reference only where it disagrees with both the description and every run.</b> Two places here: a member in use on its own by another operation no longer marks the whole set as failed, and deleting a set always accepts members left in a failed-delete state.</li>
+<li><b>Sort every unnoticed item into one of three piles.</b> Harmless: no sequence of requests, restarts or injected faults shows a caller a different result. Outside the description: a caller sees a difference the description doesn't state. If it is relevant to keep, its outcome is folded into the sentence it fits and then tested; otherwise it gets no test. A described outcome: write a test. Four workers took one area each, with a cap of about six new tests per area.</li>
+<li><b>Keep a new test when it passes on the reference and fails with the targeted change.</b> A run that fails it is judged against the description: wrong on a stated outcome means the run is wrong; a different but correct output means the test is unfair, and it is dropped.</li>
+<li><b>Fix every wrong output in the reference, as a whole class.</b> Two places here: a member in use on its own by another operation no longer marks the whole set as failed, and deleting a set always accepts members left in a failed-delete state.</li>
 <li><b>One independent review before the push,</b> by someone who built none of it. It took out two more reference fixes whose side effects the probes couldn't see (a foreign-key hazard at purge time, a duplicate removal that could release usage twice), their tests, one test with no description sentence behind it, two odd request bodies and one inert branch.</li>
 <li><b>One final re-grade on the exact bytes.</b> The results are below. The repo's own tests around the changed code also ran on the reference: 15,965 passed, 0 failed. Then the push, a reload to confirm the bytes, and prechecks. Nothing else changed on the platform, and the paid checks ran once.</li>
 </ol>
@@ -391,17 +539,17 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 </tbody></table>
 <h3>Tick these off on your own package</h3>
 <ul class="check" data-k="example">
-<li><input type="checkbox" id="e1"><label for="e1">Before the first Test Quality run, break your reference in every added line and list what no test notices. Repeat after any large change.<span class="why">One free local run listed 164 unnoticed changes. The platform had named five in five paid runs.</span></label></li>
-<li><input type="checkbox" id="e2"><label for="e2">Sort every unnoticed item: harmless, outside the description, or a described outcome. Only the third pile gets tests.<span class="why">A test of a check only the reference made would have failed all four runs.</span></label></li>
-<li><input type="checkbox" id="e3"><label for="e3">Keep a new test only if it passes on the reference, fails on the reference with the targeted change, and passes on every graded run.<span class="why">Trial QA can only call a test unfair through a run that fails it.</span></label></li>
-<li><input type="checkbox" id="e4"><label for="e4">If a run fails a new test, loosen it to what the description states, or drop it. Never weaken it until it stops noticing the change.<span class="why">That was the rule given to every worker in the batch.</span></label></li>
-<li><input type="checkbox" id="e5"><label for="e5">Change the reference only where it disagrees with the description and with every run. Make the smallest change.<span class="why">Two fixes met that bar. The review took out two more for their side effects.</span></label></li>
+<li><input type="checkbox" id="e1"><label for="e1">In every Audit round, run the <a href="#breakage">breakage run</a> and list what no test notices. Limit each repeat to the new or changed reference additions.<span class="why">One free local run listed 164 unnoticed changes. The platform had named five in five paid runs.</span></label></li>
+<li><input type="checkbox" id="e2"><label for="e2">Sort every unnoticed item: harmless, outside the description, or a described outcome. Only described outcomes get tests; an unsettled behaviour worth keeping is folded into the fitting sentence first.<span class="why">A test of a check only the reference made would have failed all four runs.</span></label></li>
+<li><input type="checkbox" id="e3"><label for="e3">Keep a new test when it passes on the reference and fails on the reference with the targeted change. Fix every reproducible blocker this way, as long as it can be tested fairly.<span class="why">Only out-of-scope tests and unfair tests are left out.</span></label></li>
+<li><input type="checkbox" id="e4"><label for="e4">If a run fails a new test, judge the run against the description. Wrong on a stated outcome: the run is wrong and the test stays. Different but correct: the test is unfair, so drop it. Never weaken a test until it stops noticing the change.<span class="why">A failing run never blocks a fair test.</span></label></li>
+<li><input type="checkbox" id="e5"><label for="e5">Fix every wrong output in the reference as a whole class, with the robust option, and check each fix for side effects.<span class="why">Two fixes went in here. The review took out two more for their side effects.</span></label></li>
 <li><input type="checkbox" id="e6"><label for="e6">Get one independent review of the whole batch before the push.<span class="why">A review started after a push came back with new candidate defects once a paid check had been started.</span></label></li>
-<li><input type="checkbox" id="e7"><label for="e7">Re-grade the exact bytes: the reference and every graded run on both lists, plus test.sh in both modes on the untouched repo and the reference. Read every result before you push.<span class="why">Checks started on 2 of 5 re-grades hid a test that failed a correct run.</span></label></li>
+<li><input type="checkbox" id="e7"><label for="e7">Re-grade the exact bytes: the reference and each saved run on both lists, plus test.sh in both modes on the untouched repo and the reference. Read every result before you push.<span class="why">Checks started on 2 of 5 re-grades hid a test that failed a correct run.</span></label></li>
 <li><input type="checkbox" id="e8"><label for="e8">Leave the description and the Dockerfile unchanged if you can.<span class="why">The final push changed only tests and reference, so the four Orion runs were re-graded, not bought again.</span></label></li>
 <li><input type="checkbox" id="e9"><label for="e9">When you go back to older content, carry over the fairness fixes made since.<span class="why">v8 lost the helper fix made for v7, and Trial QA flagged exactly that.</span></label></li>
 </ul><p class="prog" data-p="example"></p></div>
-<aside><b>Honest limits</b>The breakage list shows what the reference contains that no test notices. It can't show what the reference is missing. <b style="margin-top:12px">Leftovers stay on the list</b>Harmless changes still look like gaps. A rerun on the final suite, stopped at 458 of 466 items, had 256 noticed, 120 run but unnoticed and 82 not reached. The checks passed with those in place, but a language-model checker can still name one. How many items fell in each pile was not recorded. <b style="margin-top:12px">Left in the accepted reference</b>Four known weak spots, untested: a set deleted in the middle of a copy-back, then the target renamed; a temporary capture stuck in "deleting" when its service is down at removal; one resource left in "deleting" when a copy-back hits a usage limit and the cleanup message is also lost; a copy-back left pending when only one of the two services restarts. The undescribed extras are still there too.</aside>
+<aside><b>Honest limits</b>The breakage list shows what the reference contains that no test notices. It can't show what the reference is missing. <b style="margin-top:12px">Leftovers stay on the list</b>Harmless changes still look like gaps. A rerun on the final suite, stopped at 458 of 466 items, had 256 noticed, 120 run but unnoticed and 82 not reached. The checks passed with those in place, but a language-model checker can still name one. How many items fell in each pile was not recorded. <b style="margin-top:12px">Left in the accepted reference</b>Four known weak spots, untested: a set deleted in the middle of a copy-back, then the target renamed; a temporary capture stuck in "deleting" when its service is down at removal; one resource left in "deleting" when a copy-back hits a usage limit and the cleanup message is also lost; a copy-back left pending when only one of the two services restarts. The undescribed extras are still there too. Under today's rules, each reproducible wrong output there goes to <a href="#fixes">Fixes</a>.</aside>
 </div></section>
 
 <section class="band" id="grader"><div class="wrap grid"><div>
@@ -440,7 +588,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <li><input type="checkbox" id="q1"><label for="q1">Treat a finding's claim about the repo as a guess. Check the base code before you copy it.<span class="why">A reviewer said the repo answers a read with the old object. It refuses instead. Copying the claim would have made the test stricter than the repo.</span></label></li>
 <li><input type="checkbox" id="q2"><label for="q2">When two requests race, run the untouched repo a few hundred times and accept every answer it gives.<span class="why">One race gave 309 refusals of one kind, 4 of another and 407 successes out of 720.</span></label></li>
 <li><input type="checkbox" id="q3"><label for="q3">Fix the whole class, not just the case named. Never paste the suggested change as it is.<span class="why">A narrow fix drew the neighbouring finding 4 times out of 4. Over half of one task's test blockers came from its own earlier fixes.</span></label></li>
-<li><input type="checkbox" id="q4"><label for="q4">Probe a Test Quality blocker before you decide to rerun it.<span class="why">Test Quality can give FAIL, then PASS, on the same files. But when a wrong version really passes your suite, the hole is real and a rerun only hides it until Trial QA. Rerun unchanged only when the probe shows the claim is false. Solution Quality's blocking items reproduce, so fix those.</span></label></li>
+<li><input type="checkbox" id="q4"><label for="q4">Take every failed check to Fixes and reproduce each blocker first.<span class="why">When a wrong version really passes your suite, the hole is real: fix it. When the probe shows a claim is false, it gets no test, and the evidence goes in your report. Never rerun a check unchanged just hoping for a different verdict.</span></label></li>
 <li><input type="checkbox" id="q5"><label for="q5">Some notes come back every round because a platform rule forces them. Write down why once, then leave them.<span class="why">"Fixing" a forced note can break Verify.</span></label></li>
 <li><input type="checkbox" id="q6"><label for="q6">In hidden tests, never build a repo type with every field written out.<span class="why">A solution that adds a field then fails to compile in your file, the one file it can't change.</span></label></li>
 <li><input type="checkbox" id="q7"><label for="q7">No graded test may run through a fake the solver has to edit.<span class="why">The pass then counts as cheating, because the result came from the solver's own fake.</span></label></li>
@@ -457,7 +605,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <li><input type="checkbox" id="h4"><label for="h4">Length follows how many requests the agent makes, not how big your reference is.<span class="why">Across 127 Orion runs, 250+ requests always reached 400K, and under 150 never did. Most of the context is reading source.</span></label></li>
 <li><input type="checkbox" id="h5"><label for="h5">When most runs fail the same case with the same wrong value, fix the sentence behind it.<span class="why">They all read one sentence the same way. That's a description problem, not difficulty.</span></label></li>
 <li><input type="checkbox" id="h6"><label for="h6">Every word in the description is a promise a gate will check.<span class="why">Naming one value of a field got all its values tested. Pointing at a sibling feature made its error handling part of the task.</span></label></li>
-<li><input type="checkbox" id="h7"><label for="h7">Do the math before you aim: P(exactly 1 of 4) = 4p(1-p)<sup>3</sup>.<span class="why">About 42% when each run solves with p = 0.25, and 10% at p = 0.67. A test every run fails is a cliff, not a dial. The other way to pass: Orion 0 of 4 with every run past 256K, plus one Vega pass, which counts as a valid pass. P(Vega solves at least once in 4) = 1-(1-q)<sup>4</sup>, about 68% at q = 0.25.</span></label></li>
+<li><input type="checkbox" id="h7"><label for="h7">Do the math before you aim: P(exactly 1 of 4) = 4p(1-p)<sup>3</sup>.<span class="why">About 42% when each run solves with p = 0.25, and 10% at p = 0.67. A test every run fails is a cliff, not a dial. The other way to pass: Orion 0 of 4 with every run past 256K, plus one Vega pass, which counts as a valid pass. Buy Vega only when an Opus run was measured solving where Astra failed. P(Vega solves at least once in 4) = 1-(1-q)<sup>4</sup>, about 68% at q = 0.25.</span></label></li>
 </ul><p class="prog" data-p="hard"></p></div>
 <aside><b>Most cases are filler</b>Usually 75 to 99% of the cases are passed by every agent. A handful of requirements decide the pass rate, so spend your effort there.</aside>
 </div></section>
@@ -465,7 +613,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <section class="band" id="prompt"><div class="wrap grid"><div>
 <h2>Task Prompt Quality: write it like a person asked for it</h2>
 <p>This check reads your description two ways. A reviewer asks whether it's a clear request. An AI-writing detector scores how machine-written it sounds, and that score blocks on its own, even when the content is perfect.</p>
-<p>Two ways through. You can write the base text yourself, like the examples below, or run your draft through one of the humanizer tools out there (most are paid subscriptions). Texts drafted whole by an AI assistant were flagged every time for us, so keep the assistant to small word-level edits. Either way, check afterwards that every rule is still in it.</p>
+<p>The gate is Pangram. Write the base text yourself, like the examples below, and scan it on Pangram. If Pangram reads it as AI, humanize it with Phrasly, check that every rule is still in it, and scan it on Pangram again. Loop until Pangram passes it. Texts drafted whole by an AI assistant were flagged every time for us, so keep the assistant to small word-level edits. Once the text has passed, change its wording only with consent.</p>
 <h3>Don't write this, write this instead</h3>
 <table class="stack"><thead><tr><th>Don't write this</th><th>Write this instead</th><th>Why</th></tr></thead><tbody>
 <tr><td>Return 404 when the key is missing. Return 409 when the bucket is busy.</td><td>If the key isn't there it should answer 404, and a busy bucket should say so with a 409.</td><td>A stack of bare commands reads as a spec sheet. Approved descriptions describe behaviour with "should" and "will".</td></tr>
@@ -488,19 +636,19 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 <li><input type="checkbox" id="w4"><label for="w4">Don't squeeze it shorter to look tidy.<span class="why">Compressed prose is what scores as AI. A rewrite that passed was 13% longer with the same rules.</span></label></li>
 <li><input type="checkbox" id="w5"><label for="w5">After any rewrite, yours or a tool's, check that no rule went missing.<span class="why">Compare the backticked names before and after (expect zero lost), then re-read each rule. Rewrites drop identifiers and turn "must" into "may".</span></label></li>
 <li><input type="checkbox" id="w6"><label for="w6">When a rule is missing, put it inside the sentence that already tells that part. Don't add a new sentence for it, and drop "also".<span class="why">The check counts requirements as well as words. The same task passed with new rules folded into existing sentences and failed with them as stand-alone sentences.</span></label></li>
-<li><input type="checkbox" id="w7"><label for="w7">Check the final text with Pangram's web checker before you pay for the check.<span class="why">Its verdict matched the platform's detector for us, where another checker said 5% AI on a text the platform scored as mixed. The free plan gives a few scans a day, so save them for finalists.</span></label></li>
+<li><input type="checkbox" id="w7"><label for="w7">The final text passes Pangram before you push it or pay for the check, and you record its md5.<span class="why">Pangram's verdict matched the platform's detector for us, where another checker said 5% AI on a text the platform scored as mixed. Any change to the bytes means a new scan.</span></label></li>
 </ul><p class="prog" data-p="prompt"></p></div>
-<aside><b>About humanizer tools</b>They're fine as a first pass, but they paraphrase. They drop identifiers, soften rules and add filler. Treat the output as a draft: put back every name and rule, then read it out loud once. <b style="margin-top:12px">Edits cost runs</b>Changing the description throws away the runs on that version, so get the voice right before the batch, not after.</aside>
+<aside><b>About Phrasly</b>It's fine as a first pass, but it paraphrases. They drop identifiers, soften rules and add filler. Treat the output as a draft: put back every name and rule, then read it out loud once. <b style="margin-top:12px">Edits cost runs</b>Changing the description throws away the runs on that version, so get the voice right before the batch, not after.</aside>
 </div></section>
 
-<section class="band" id="fixes"><div class="wrap">
+<section class="band" id="live"><div class="wrap">
 <h2>Live numbers (prices read on 2026-12-07, run rule updated 2026-12-09)</h2>
 <p>These change. Read them again with <code>shipd runs presets &lt;id&gt;</code> and <code>shipd problems view --json &lt;id&gt;</code> before you spend.</p>
 <table class="stack"><thead><tr><th>Item</th><th>Cost or rule</th><th>What it means for you</th></tr></thead><tbody>
-<tr><td>One Orion run</td><td>16 tokens (unchanged, confirmed 2026-12-10)</td><td>Start with one Orion run, and read its verdict and length before buying more</td></tr>
-<tr><td>One Vega run</td><td>20 tokens (it was 10)</td><td>Not required. Buy it only when you still need a pass and expect Vega to get one; a Vega pass is a valid pass</td></tr>
-<tr><td>Full Evaluation</td><td>Now 4 Orion runs only, at 16 tokens each: 64 tokens. It was 4 Orion + 4 Vega for 144</td><td>Covers the 4 required Orion runs in one buy. Still start with a single Orion run if you haven't seen one on this version</td></tr>
-<tr><td>Trial QA</td><td>20 tokens base, covering 4 runs</td><td>Run it once the 4 Orion runs are in (plus any Vega runs you bought) and every pass, Orion or Vega, has been reviewed</td></tr>
+<tr><td>Orion, per run</td><td>16 tokens</td><td>Rollouts are Orion:4. Read each verdict and length as it lands</td></tr>
+<tr><td>Vega, per run</td><td>20 tokens</td><td>Not required. Buy it only when Orion has 4 runs meeting the rules with no solve, and an Opus run was measured solving where Astra failed; a Vega pass is a valid pass</td></tr>
+<tr><td>Full Evaluation</td><td>Now 4 Orion runs only, at 16 tokens each: 64 tokens.</td><td>Covers the 4 required Orion runs in one buy</td></tr>
+<tr><td>Trial QA</td><td>20 tokens base, covering 4 runs</td><td>Run it once the 4 Orion runs are in and every check passes. A platform pass goes straight to Trial QA, with no false-pass review of our own first</td></tr>
 <tr><td>Orion effort</td><td>Astra 6.2 at xhigh (confirmed 2026-12-04)</td><td>Use the same for your local Orion stand-in</td></tr>
 </tbody></table>
 </div></section>
@@ -511,7 +659,7 @@ shipd runs download &lt;id&gt; --run &lt;run&gt; --artifact trajectory -d runs</
 
 <script>
 {
-const STATIONS=[['Repo','repo'],['Length','length'],['Calibrate','calibrate'],['Build','build'],['Local checks','local'],['Platform checks','checks'],['Agent runs','runs'],['Trial QA','tqa'],['Add-ons','addons']];
+const STATIONS=[['Hunt','hunt'],['Scaffold','scaffold'],['Blind solver','blind'],['Full build','build'],['Audit','audit'],['Fixes','fixes'],['Verification','verify'],['Platform','platform']];
 const s=document.getElementById('mapsvg');
 function draw(){
   const W=s.clientWidth,H=s.clientHeight,narrow=W<560;
